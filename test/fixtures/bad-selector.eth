@@ -1,4 +1,4 @@
 contract Collision {
   write fn burn(amount: Uint256) -> boolean
-  write fn collate_propagate_storage(x: Bytes32) -> boolean
+  write fn collate_propagate_storage(x: Bytes16) -> boolean
 }

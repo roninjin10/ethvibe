@@ -22,6 +22,7 @@ const solidity: Record<string, string> = {
   Hash: "bytes32",
   Selector: "bytes4",
   Bytes4: "bytes4",
+  Bytes16: "bytes16",
   Hex: "bytes",
   Bytes: "bytes",
   Wei: "uint256",
@@ -232,6 +233,7 @@ export function compile({ source, fileName }: LowerInput) {
         Bytes32: 64,
         Hash: 64,
         Bytes4: 8,
+        Bytes16: 32,
         Selector: 8,
         Hex: 0,
       };

@@ -103,6 +103,15 @@ export class EvmState {
   private contracts = new Map<string, Deployment>();
   private storage = new Map<string, bigint>();
   readonly logs: Log[] = [];
+  fork(): EvmState {
+    const child = new EvmState();
+    child.contracts = new Map(this.contracts);
+    child.storage = new Map(this.storage);
+    child.logs.push(
+      ...this.logs.map((log) => ({ ...log, topics: [...log.topics] })),
+    );
+    return child;
+  }
   deploy(
     to: B.Address,
     abi: readonly object[],
