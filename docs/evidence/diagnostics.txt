@@ -1,0 +1,34 @@
+test/fixtures/bad-default.eth(1,16): error EK8302: A `brand` declaration cannot follow `export default`; write a named declaration and `export { Name as default }`.
+test/fixtures/bad-generic.eth(1,10): error EK8303: A `brand` declaration cannot declare type parameters.
+test/fixtures/bad-brands.eth(2,9): error TS2322: Type 'Address' is not assignable to type 'Bytes32'.
+test/fixtures/bad-brands.eth(3,9): error TS2322: Type 'Bytes32' is not assignable to type 'Address'.
+test/fixtures/bad-brands.eth(4,9): error TS2322: Type 'Bytes32' is not assignable to type 'Hash'.
+test/fixtures/bad-brands.eth(5,9): error TS2322: Type 'Wei' is not assignable to type 'Gwei'.
+test/fixtures/bad-brands.eth(6,9): error TS2322: Type 'Gwei' is not assignable to type 'Wei'.
+test/fixtures/bad-brands.eth(7,9): error TS2322: Type 'Wei' is not assignable to type 'BasisPoints'.
+test/fixtures/bad-brands.eth(8,39): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Bytes4'.
+test/fixtures/bad-brands.eth(9,9): error TS2322: Type 'Wei' is not assignable to type 'Slot'.
+test/fixtures/bad-call.eth(6,38): error TS2345: Argument of type 'Wei' is not assignable to parameter of type 'Uint256'.
+test/fixtures/bad-call.eth(7,19): error TS2339: Property 'approve' does not exist on type '{ transfer: { selector: Brand<"/work/app/.ethvibe-VFpTJE/src/brands.vibe#Bytes4"> & Brand<"/work/app/.ethvibe-VFpTJE/src/brands.vibe#Selector"> & "0xa9059cbb"; encode(args_0: Address, args_1: Uint256): Calldata<...>; decode(data: Calldata<...>): ...; result(data: Hex): boolean; }; }'.
+test/fixtures/bad-call.eth(11,10): error EK9201: Denied can escape unchecked, but its contract says E = never.
+test/fixtures/bad-calldata.eth(7,42): error TS2345: Argument of type 'Calldata<"0x095ea7b3">' is not assignable to parameter of type 'Calldata<"0xa9059cbb">'.
+test/fixtures/bad-composed.eth(4,24): error TS2741: Property 'brand' is missing in type '{}' but required in type '{ readonly brand: unknown; }'.
+test/fixtures/bad-composed.eth(4,24): error EK8306: Composed brand `Broken` requires brands over a common base type.
+test/fixtures/bad-global.eth(1,21): error EK8305: Duplicate `global brand` `Duplicate`: another module in this program already declares a global brand with that name.
+test/fixtures/bad-global2.eth(1,21): error EK8305: Duplicate `global brand` `Duplicate`: another module in this program already declares a global brand with that name.
+test/fixtures/bad-nominal.eth(2,48): error EK0702: Local returns Local, not a boolean, so it cannot be a class pattern: test the call in a guard, when let value and if (Local(value) === …).
+test/fixtures/bad-nominal.eth(2,48): error EK8301: Nominal brand `Local` has no runtime predicate and cannot be narrowed with `is`. Construct explicitly with `Local(x)`.
+test/fixtures/bad-predicate.eth(1,39): error EK0401: A 'throw' is not allowed outside effect code: synchronous VibeLang code never throws. Make the function 'effect' (its 'throw' becomes 'Effect.fail'), or keep JavaScript's throw in a 'module' block with '@throws' on the function.
+test/fixtures/bad-predicate.eth(1,39): error EK8304: A `brand` `where` predicate must be synchronous and pure; `throw` is not allowed here.
+test/fixtures/bad-slot.eth(3,1): error ET1001: Duplicate storage slot 1
+test/fixtures/bad-selector.eth(3,1): error ET1002: Selector collision 0x42966c68
+test/fixtures/bad-abi.eth(1,1): error ET1003: Error: Unknown ABI type Blob
+test/fixtures/bad-address.eth(1,1): error ET1003: Malformed Address literal
+test/fixtures/bad-hex.eth(1,1): error ET1003: Malformed Hex literal
+test/fixtures/bad-view.eth(1,1): error ET1004: Views cannot write storage or emit events
+test/fixtures/bad-view.eth(1,1): error ET1003: Error: Function bodies belong in simulator handlers
+test/fixtures/bad-emit.eth(1,1): error ET1004: Views cannot write storage or emit events
+test/fixtures/bad-emit.eth(1,1): error ET1003: Error: Function bodies belong in simulator handlers
+test/fixtures/bad-revert.eth(1,1): error ET1005: Undeclared revert Missing
+test/fixtures/bad-fee.eth(1,1): error ET1006: BasisPoints literal out of range
+test/fixtures/bad-byte.eth(1,1): error ET1006: Uint8 literal out of range

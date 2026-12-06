@@ -1,0 +1,26 @@
+
+> ethvibe@0.1.0 test
+> tsc --ignoreConfig --target es2023 --module nodenext --noEmit --strict test/consumer.ts && node --test test/*.test.mjs
+
+✔ VIP-84 line preservation and copied column segments (42.92025ms)
+✔ independent ET diagnostics including a real cross-signature Keccak collision (12.99314ms)
+✔ real Vibe diagnostics match the original file, line and reason (2030.71197ms)
+✔ emitted ABI JSON and both declaration formats are consumable (13.67053ms)
+✔ templates, regexes and contextual keywords keep TypeScript meaning (4.97811ms)
+✔ EVM bytecode executes CALLDATALOAD, SSTORE, LOG0, RETURN and REVERT (39.50095ms)
+✔ VIP-83 narrowing, identity and refined Effect boundaries (4.22982ms)
+✔ Keccak, ERC-20 selectors, indexed event topic and full calldata (13.14166ms)
+✔ ABI dynamic offsets, tuples and fixed-width alignment (7.68085ms)
+✔ eth_call discards writes, ERC20 commits logs and reverts undo partial allowance writes (61.82026ms)
+✔ vault pro-rata rounding, try.all reads, constant product and slippage guard (12.86903ms)
+✔ ENS protocol composes a registry and resolver (280.28949ms)
+✔ lowered .abi imports and isolated fork declarations (11.10479ms)
+✔ static handlers cannot publish writes or logs (2.83718ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2806.51172
