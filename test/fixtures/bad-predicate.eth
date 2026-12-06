@@ -1,0 +1,1 @@
+brand Invalid = bigint where (n) => { throw new Error("no") }

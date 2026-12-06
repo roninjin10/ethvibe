@@ -1,0 +1,10 @@
+export function wrong(a: Address, b: Bytes32, w: Wei, g: Gwei, s: string) {
+  const node: Bytes32 = a
+  const addr: Address = b
+  const digest: Hash = b
+  const gas: Gwei = w
+  const value: Wei = g
+  const fee: BasisPoints = w
+  const selector: Selector = Selector(s)
+  const slot: Slot = w
+}

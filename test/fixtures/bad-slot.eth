@@ -1,0 +1,4 @@
+contract A {
+  storage slot 1 foo: Wei
+  storage mapping slot 0x01 bar: Address => Wei
+}

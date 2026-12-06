@@ -1,0 +1,4 @@
+brand First = string
+type Second = string
+const Second = {}
+brand Broken = First & Second

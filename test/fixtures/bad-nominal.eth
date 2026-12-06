@@ -1,0 +1,2 @@
+brand Local = string
+export function test(x: unknown) { return x is Local }

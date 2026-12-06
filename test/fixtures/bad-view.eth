@@ -1,0 +1,1 @@
+contract A { view fn f() -> Wei { storage.total = 5n } }

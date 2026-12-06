@@ -1,0 +1,1 @@
+contract A { write fn f() -> Wei ! Missing }

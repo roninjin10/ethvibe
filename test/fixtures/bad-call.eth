@@ -1,0 +1,12 @@
+contract Token {
+  revert Denied { amount: Uint256 }
+  write fn transfer(to: Address, n: Uint256) -> boolean ! Denied
+}
+export function bad(a: Address, w: Wei) {
+  Token.functions.transfer.encode(a, w)
+  Token.functions.approve.encode(a, w)
+}
+export effect function unchecked(a: Address, n: Uint256): boolean!never!TokenClient {
+  const token = try TokenClient
+  return try token.transfer(a, n)
+}
