@@ -1,0 +1,11 @@
+VibeLang 0.0.16 (TypeScript 7.1.0-dev)
+Global lookup succeeded. Emitted JS:
+import { $is } from "vibelang-runtime/internal";
+import * as runtime from "vibelang-runtime/internal";
+export function valid(x) { if ((runtime.$is(Account, x, null, true, "call")))
+    return x; return undefined; }
+ReferenceError Account is not defined
+option.json(1,163): error EK3007: Unknown vibe option globalBrands; use effectGlobals, effectModules, severities, sidecarDir, proofDir, experimental or syntax, or remove the option.
+use.vibe(1,19): error TS2304: Cannot find name 'Plain'.
+Mixed-base intersection:
+Accepted by compiler
