@@ -527,7 +527,7 @@ export function compile({ source, fileName }: LowerInput) {
     }
   }
   for (let i = 0; i < lines.length; i++)
-    if (!touched.has(i)) {
+    if (!touched.has(i+1)) {
       const range = { line: i + 1, column: 1, length: lines[i].length };
       segments.push({ source: range, lowered: { ...range } });
     }

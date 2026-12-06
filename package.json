@@ -10,7 +10,8 @@
   "scripts": {
     "build": "vibe && node bin/ethvibe.mjs build examples/*.abi examples/*.eth",
     "prepare": "npm run build",
-    "check": "node bin/ethvibe.mjs check examples/*.abi examples/*.eth"
+    "check": "node bin/ethvibe.mjs check examples/*.abi examples/*.eth",
+    "test": "tsc --ignoreConfig --target es2023 --module nodenext --noEmit --skipLibCheck --strict test/consumer.ts && node --test test/*.test.mjs"
   },
   "dependencies": {
     "effect": "4.2.0",
