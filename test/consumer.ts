@@ -30,3 +30,8 @@ export function transfer(client: ERC20Client.Shape) {
   const raw: Selector = "0xa9059cbb";
   return Effect.catch(pending, (err) => Effect.succeed(err.need > err.have));
 }
+
+// @ts-expect-error same arguments, different selector
+ERC20.functions.transfer.decode(ERC20.functions.approve.encode(owner, n));
+const transferSelector: Selector & "0xa9059cbb" =
+  ERC20.functions.transfer.selector;

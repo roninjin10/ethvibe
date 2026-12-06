@@ -166,7 +166,7 @@ function main() {
         if (f.endsWith(".ts"))
           body = body
             .replaceAll(src + "/", "ethvibe/src/")
-            .replace(/(from "\.\/[^"]+)\.(?:vibe|ts)"/g, '$1.js"');
+            .replace(/((?:from |import\()"\.\/[^"]+)\.(?:vibe|ts)"/g, '$1.js"');
         fs.writeFileSync(path.join("dist", f), body);
       }
     }

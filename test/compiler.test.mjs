@@ -61,7 +61,7 @@ test("real Vibe diagnostics match the original file, line and reason", () => {
   }
   const errors =
     check("default generic") +
-    check("brands call composed nominal predicate global global2");
+    check("brands call calldata composed nominal predicate global global2");
   const expected = [
     ["default", 1, "EK8302"],
     ["generic", 1, "EK8303"],
@@ -70,6 +70,7 @@ test("real Vibe diagnostics match the original file, line and reason", () => {
     ["predicate", 1, "EK8304"],
     ["global", 1, "EK8305"],
     ["call", 6, "TS2345"],
+    ["calldata", 7, "TS2345"],
     ["call", 7, "TS2339"],
     ["call", 11, "EK9201"],
   ];

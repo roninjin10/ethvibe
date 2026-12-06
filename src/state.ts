@@ -44,20 +44,26 @@ export function checked(type: string, value: unknown): unknown {
     throw Error("Invalid " + type);
   return value;
 }
-export function codec<Args extends unknown[], R>(
+// Optional phantom field accepts raw Hex from RPC while retaining the
+// selector of calldata produced by an encoder, without allocating a wrapper.
+export type Calldata<S extends string> = B.Hex & { readonly __ethSelector?: S };
+export function codec<Args extends unknown[], R, S extends string>(
+  expected: S,
   signature: string,
   inputs: string[],
   output: string,
   result: string,
 ) {
-  const selector = B.Selector(B.Bytes4.unsafe(id(signature).slice(0, 10)));
+  if (expected !== id(signature).slice(0, 10))
+    throw Error("Signature/selector mismatch");
+  const selector = B.Selector(B.Bytes4.unsafe(expected)) as B.Selector & S;
   const types = signature
     .slice(signature.indexOf("(") + 1, -1)
     .split(",")
     .filter(Boolean);
   return {
     selector,
-    encode(...args: Args): B.Hex {
+    encode(...args: Args): Calldata<S> {
       return B.Hex.unsafe(
         selector +
           encode(
@@ -66,7 +72,7 @@ export function codec<Args extends unknown[], R>(
           ).slice(2),
       );
     },
-    decode(data: B.Hex): Args {
+    decode(data: Calldata<S>): Args {
       if (data.slice(0, 10).toLowerCase() !== selector)
         throw Error("Wrong selector");
       return decode(types, B.Hex.unsafe("0x" + data.slice(10))).map((v, i) =>
@@ -187,12 +193,13 @@ type Factory = (...args: any[]) => Error;
 export function method<
   A extends unknown[],
   R,
+  S extends string,
   F extends Record<string, Factory>,
 >(
   target: B.Address,
   sender: B.Address,
   send: Transport,
-  fn: ReturnType<typeof codec<A, R>>,
+  fn: ReturnType<typeof codec<A, R, S>>,
   abi: readonly object[],
   errors: F,
 ) {

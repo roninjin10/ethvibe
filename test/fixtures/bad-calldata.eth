@@ -1,0 +1,8 @@
+contract Calls {
+  write fn approve(spender: Address, n: Uint256) -> boolean
+  write fn transfer(to: Address, n: Uint256) -> boolean
+}
+export function mismatch(a: Address, n: Uint256) {
+  const data = Calls.functions.approve.encode(a, n)
+  return Calls.functions.transfer.decode(data)
+}

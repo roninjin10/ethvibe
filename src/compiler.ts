@@ -530,8 +530,11 @@ export function compile({ source, fileName }: LowerInput) {
               inputs.map((f) => f.type) +
               "], " +
               output +
+              ", " +
+              json(sel) +
               ">(" +
               [
+                json(sel),
                 json(sig),
                 json(inputs.map((f) => f.type)),
                 json(solidity[output]),
