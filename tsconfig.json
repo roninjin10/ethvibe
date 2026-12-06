@@ -1,1 +1,17 @@
-{"compilerOptions":{"module":"NodeNext","target":"ES2023","strict":true,"skipLibCheck":true,"types":[],"rootDir":"src","outDir":"dist","declaration":true,"noEmitOnError":true,"rewriteRelativeImportExtensions":true,"allowArbitraryExtensions":true},"include":["src"],"vibe":{"sidecarDir":".vibe"}}
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "target": "ES2023",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": [],
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "noEmitOnError": true,
+    "rewriteRelativeImportExtensions": true,
+    "allowArbitraryExtensions": true
+  },
+  "include": ["src"],
+  "vibe": { "sidecarDir": ".vibe" }
+}

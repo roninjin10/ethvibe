@@ -1,7 +1,25 @@
+import { Address, Uint256, Slot, Bytes32, Hex } from "./brands.vibe"
+import { EvmState } from "./state.js"
 export function address(x: unknown): Address | undefined {
   if (x is Address) return x
   return undefined
 }
 export effect function amount(n: bigint): Uint256!Brand.BrandError {
   return try Uint256(n)
+}
+
+export service EthProvider {
+  readonly state: EvmState
+  eth_call(to: Address, from: Address, data: Hex): Hex!Hex
+  eth_getStorageAt(to: Address, slot: Slot): Bytes32!!
+  send(to: Address, from: Address, data: Hex): Hex!Hex
+}
+
+export function local(state: EvmState): EthProvider.Shape {
+  return {
+    state,
+    eth_call: (to, from, data) => state.execute(to, from, data, false),
+    eth_getStorageAt: (to, slot) => Effect.sync(() => state.word(to, slot)),
+    send: (to, from, data) => state.execute(to, from, data, true)
+  }
 }
