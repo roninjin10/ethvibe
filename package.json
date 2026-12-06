@@ -1,0 +1,8 @@
+{
+  "name":"ethvibe","version":"0.1.0","type":"module","engines":{"node":">=24"},
+  "repository":"github:roninjin10/ethvibe",
+  "description":"Ethereum ABI and protocol dialects on VibeLang and Effect",
+  "scripts":{"build":"vibe","prepare":"npm run build"},
+  "dependencies":{"effect":"4.2.0","vibelang":"0.0.16","vibelang-runtime":"0.0.16","ethers":"6.16.0","typescript":"6.0.3"},
+  "devDependencies":{"prettier":"3","@types/node":"24"}
+}

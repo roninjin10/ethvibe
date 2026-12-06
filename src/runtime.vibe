@@ -1,0 +1,7 @@
+export function address(x: unknown): Address | undefined {
+  if (x is Address) return x
+  return undefined
+}
+export effect function amount(n: bigint): Uint256!Brand.BrandError {
+  return try Uint256(n)
+}

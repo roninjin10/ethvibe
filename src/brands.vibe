@@ -1,0 +1,15 @@
+export global brand Hex = string where (x) => typeof x === "string" && /^0x(?:[0-9a-fA-F]{2})*$/.test(x)
+export global brand Address = string where (x) => typeof x === "string" && /^0x[0-9a-fA-F]{40}$/.test(x)
+export global brand Bytes32 = string where (x) => typeof x === "string" && /^0x[0-9a-fA-F]{64}$/.test(x)
+export global brand Hash = Bytes32
+export global brand Bytes4 = string where (x) => typeof x === "string" && /^0x[0-9a-fA-F]{8}$/.test(x)
+export global brand Selector = Bytes4
+export global brand Bytes = Uint8Array where (x) => x instanceof Uint8Array
+export global brand Wei = bigint where (n) => typeof n === "bigint" && n >= 0n
+export global brand Gwei = bigint where (n) => typeof n === "bigint" && n >= 0n
+export global brand Uint256 = bigint where (n) => typeof n === "bigint" && n >= 0n && n < 2n ** 256n
+export global brand Uint8 = bigint where (n) => typeof n === "bigint" && n >= 0n && n <= 255n
+export global brand ChainId = bigint where (n) => typeof n === "bigint" && n > 0n
+export global brand BasisPoints = bigint where (n) => typeof n === "bigint" && n >= 0n && n <= 10000n
+export global brand BlockNumber = bigint where (n) => typeof n === "bigint" && n >= 0n
+export global brand Slot = bigint where (n) => typeof n === "bigint" && n >= 0n && n < 2n ** 256n

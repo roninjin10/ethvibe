@@ -1,0 +1,1 @@
+probe.json(1,274): error EK3007: Unknown vibe option globalBrands; use effectGlobals, effectModules, severities, sidecarDir, proofDir, experimental or syntax, or remove the option.
