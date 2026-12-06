@@ -210,3 +210,24 @@ test("ENS protocol composes a registry and resolver", () => {
     bob,
   );
 });
+test("lowered .abi imports and isolated fork declarations", async () => {
+  const { matchesSignature } = await import("../dist/erc20.eth.js");
+  assert.equal(matchesSignature, true);
+  const { candidate, base } = await import("../dist/fork.eth.js");
+  candidate.seed(contract, s.totalSupply, 42n);
+  assert.equal(BigInt(base.word(contract, s.totalSupply)), 0n);
+});
+test("static handlers cannot publish writes or logs", () => {
+  const state = new EvmState();
+  state.deploy(contract, ERC20.abi, {
+    balanceOf(ctx) {
+      ctx.write(s.totalSupply, 5n);
+      return 5n;
+    },
+  });
+  assert.throws(
+    () => run(ERC20.connect(local(state), contract, alice).balanceOf(bob)),
+    /Static call violation/,
+  );
+  assert.equal(BigInt(state.word(contract, s.totalSupply)), 0n);
+});

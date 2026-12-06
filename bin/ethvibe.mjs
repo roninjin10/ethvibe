@@ -19,7 +19,8 @@ function main() {
       "Usage: ethvibe lower|selectors|check|build file.eth ... | prompt",
     );
   const units = new Map();
-  for (const file of files) {
+  const queue = new Set(files.map((f) => path.normalize(f)));
+  for (const file of queue) {
     const base = path.basename(file);
     if (!/\.(eth|abi)$/.test(base) || units.has(base))
       throw Error("Expected unique .eth or .abi file names");
@@ -39,6 +40,13 @@ function main() {
       process.exitCode = 1;
     }
     units.set(base, { ...o, file });
+    if (cmd === "build" || cmd === "check") {
+      for (const { fileName } of ts.preProcessFile(o.code).importedFiles) {
+        if (/^\.\/[^/]+\.(eth|abi)\.vibe$/.test(fileName)) {
+          queue.add(path.join(path.dirname(file), fileName.slice(0, -5)));
+        }
+      }
+    }
   }
   if (process.exitCode) return;
   if (cmd === "lower" || cmd === "selectors") {
@@ -134,7 +142,11 @@ function main() {
     let output = result.stdout + result.stderr;
     for (const [base, u] of units) {
       output = output.replaceAll("src/" + base + ".vibe(", u.file + "(");
-      output = output.replaceAll(u.file + "(1,", u.file + "(1,");
+      output = output.replace(/^(.*)\(1,(\d+)\):/gm, (raw, file, col) =>
+        file === u.file
+          ? file + "(1," + Math.max(1, Number(col) - u.prefix.length) + "):"
+          : raw,
+      );
     }
     if (output) process.stderr.write(output);
     if (result.status !== 0) {

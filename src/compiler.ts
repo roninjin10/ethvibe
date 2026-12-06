@@ -190,12 +190,28 @@ export function compile({ source, fileName }: LowerInput) {
     kind: ts.SyntaxKind;
   }[] = [];
   const sf = ts.createSourceFile("input.ts", source, ts.ScriptTarget.Latest);
+  // A standalone scanner cannot disambiguate division from a regexp or
+  // resume scanning a template after an interpolation. Use TS lexical spans.
+  const lexical = new Map<number, number>();
+  function collect(node: ts.Node) {
+    if (ts.isRegularExpressionLiteral(node) || ts.isTemplateExpression(node)) {
+      lexical.set(node.getStart(sf), node.end);
+      return;
+    }
+    ts.forEachChild(node, collect);
+  }
+  collect(sf);
   for (
     let kind = scan.scan();
     kind !== ts.SyntaxKind.EndOfFileToken;
     kind = scan.scan()
   ) {
     const start = scan.getTokenPos();
+    const end = lexical.get(start);
+    if (end !== undefined) {
+      scan.setTextPos(end);
+      continue;
+    }
     tokens.push({
       s: scan.getTokenText(),
       line: sf.getLineAndCharacterOfPosition(start).line + 1,
@@ -218,7 +234,13 @@ export function compile({ source, fileName }: LowerInput) {
       ["BasisPoints", "Uint8"].includes(s) &&
       /^(?:0[xob][\da-f_]+|[\d_]+)n?$/i.test(arg.s)
     ) {
-      const v = BigInt(arg.s.replace(/_|n$/g, "")) * (neg ? -1n : 1n);
+      let v: bigint;
+      try {
+        v = BigInt(arg.s.replace(/_|n$/g, "")) * (neg ? -1n : 1n);
+      } catch {
+        fail(line, "ET1006", "Invalid integer literal");
+        continue;
+      }
       if (v < 0n || v > (s === "Uint8" ? 255n : 10000n))
         fail(line, "ET1006", s + " literal out of range");
     }
@@ -276,6 +298,10 @@ export function compile({ source, fileName }: LowerInput) {
       expect(":");
       const indexed = event && at() === "indexed";
       if (indexed) take();
+      if (list.some((x) => x.name === name))
+        throw Error("Duplicate field " + name);
+      if (indexed && list.filter((x) => x.indexed).length >= 3)
+        throw Error("At most three indexed event fields");
       list.push({ name, type: type(), ...(event ? { indexed } : {}) });
       if (at() !== end && ![";", ","].includes(take()))
         throw Error("Expected field separator");
@@ -306,6 +332,12 @@ export function compile({ source, fileName }: LowerInput) {
       pos++;
       continue;
     }
+    function finishLine() {
+      const end = tokens[pos - 1].line;
+      for (let i = line + 1; i <= end; i++) if (!touched.has(i)) emit(i, "");
+      if (tokens[pos]?.line === end)
+        throw Error("Start the next declaration on a new line");
+    }
     try {
       take();
       const name = ident();
@@ -314,6 +346,7 @@ export function compile({ source, fileName }: LowerInput) {
         const base = ident();
         emit(line, "export const " + name + " = " + base + ".fork();");
         if (at() === ";") take();
+        finishLine();
         continue;
       }
       if (s === "signature" || s === "topic") {
@@ -331,6 +364,7 @@ export function compile({ source, fileName }: LowerInput) {
             ";",
         );
         if (at() === ";") take();
+        finishLine();
         continue;
       }
       if (fileName.endsWith(".abi"))
@@ -395,6 +429,8 @@ export function compile({ source, fileName }: LowerInput) {
             } while (at() === "=>");
             expr = "(" + keys.join(", ") + ") => " + expr;
           }
+          if (Object.hasOwn(b.storage, field))
+            throw Error("Duplicate storage name " + field);
           b.storage[field] = slot;
           b.layout.push(field + ": " + expr);
         } else if (tag === "event" || tag === "revert") {
@@ -504,7 +540,10 @@ export function compile({ source, fileName }: LowerInput) {
               ");",
           );
           if (at() === "{" || at() === "emit" || at() === "storage") {
-            if (view && tokens[pos].line === l)
+            if (
+              view &&
+              (at() === "{" || at() === "emit" || tokens[pos + 1]?.s === ".")
+            )
               fail(l, "ET1004", "Views cannot write storage or emit events");
             if (at() === "{")
               throw Error("Function bodies belong in simulator handlers");
@@ -519,7 +558,7 @@ export function compile({ source, fileName }: LowerInput) {
         for (const e of f.errors)
           if (!b.errors.has(e))
             fail(f.line, "ET1005", "Undeclared revert " + e);
-      for (let i = line; i <= end; i++) if (!touched.has(i)) emit(i, "");
+      finishLine();
       emit(end, finish(b));
     } catch (e) {
       fail(tokens[pos - 1]?.line ?? line, "ET1003", String(e));
@@ -527,7 +566,7 @@ export function compile({ source, fileName }: LowerInput) {
     }
   }
   for (let i = 0; i < lines.length; i++)
-    if (!touched.has(i+1)) {
+    if (!touched.has(i + 1)) {
       const range = { line: i + 1, column: 1, length: lines[i].length };
       segments.push({ source: range, lowered: { ...range } });
     }

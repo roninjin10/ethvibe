@@ -1,0 +1,3 @@
+import { EvmState } from "./state.js"
+export const base = new EvmState()
+fork candidate = base

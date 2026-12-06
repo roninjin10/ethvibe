@@ -17,3 +17,7 @@ export effect function sendToken(to: Address, n: Uint256): boolean!InsufficientB
   const token = try ERC20Client
   return try token.transfer(to, n)
 }
+
+// Import the lower dialect exactly as another Vibe module.
+import { transfer as transferSelector } from "./token.abi.vibe"
+export const matchesSignature = ERC20.functions.transfer.selector === transferSelector

@@ -99,3 +99,18 @@ test("emitted ABI JSON and both declaration formats are consumable", () => {
   assert.equal(abi.getFunction("balanceOf").stateMutability, "view");
   assert.equal(abi.getEvent("Approval").inputs[0].indexed, true);
 });
+test("templates, regexes and contextual keywords keep TypeScript meaning", () => {
+  const prefix = "const template = `hello ${1 + 1}`\nconst regex = /[{]/\n";
+  const o = lower({
+    fileName: "context.eth",
+    source: prefix + "contract Q { view fn get() -> Wei }",
+  });
+  assert.deepEqual(o.diagnostics, []);
+  assert.ok(o.code.startsWith(prefix));
+  assert.match(o.code, /QClient/);
+  const multi = lower({
+    fileName: "bad.eth",
+    source: "contract Q {\n view fn get() -> Wei\n { emit Transfer() }\n}",
+  });
+  assert.equal(multi.diagnostics[0].code, "ET1004");
+});
