@@ -1,0 +1,4 @@
+contract Register {
+  storage slot 0 value: Uint256
+  write fn store(n: Uint256) -> Uint256
+}

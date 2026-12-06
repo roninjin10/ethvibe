@@ -9,7 +9,6 @@ export effect function amount(n: bigint): Uint256!Brand.BrandError {
 }
 
 export service EthProvider {
-  readonly state: EvmState
   eth_call(to: Address, from: Address, data: Hex): Hex!Hex
   eth_getStorageAt(to: Address, slot: Slot): Bytes32!!
   send(to: Address, from: Address, data: Hex): Hex!Hex
@@ -17,7 +16,6 @@ export service EthProvider {
 
 export function local(state: EvmState): EthProvider.Shape {
   return {
-    state,
     eth_call: (to, from, data) => state.execute(to, from, data, false),
     eth_getStorageAt: (to, slot) => Effect.sync(() => state.word(to, slot)),
     send: (to, from, data) => state.execute(to, from, data, true)

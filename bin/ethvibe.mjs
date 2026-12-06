@@ -71,7 +71,7 @@ function main() {
   try {
     const src = path.join(tmp, "src");
     fs.mkdirSync(src);
-    for (const f of ["state.ts", "runtime.vibe"])
+    for (const f of ["state.ts", "runtime.vibe", "bytecode.ts"])
       fs.copyFileSync(path.join(root, "src", f), path.join(src, f));
     // 0.0.16 checks global declarations but omits their runtime imports.
     const globals = new Map();
