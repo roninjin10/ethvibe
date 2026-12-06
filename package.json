@@ -8,8 +8,9 @@
   "repository": "github:roninjin10/ethvibe",
   "description": "Ethereum ABI and protocol dialects on VibeLang and Effect",
   "scripts": {
-    "build": "vibe",
-    "prepare": "npm run build"
+    "build": "vibe && node bin/ethvibe.mjs build examples/*.abi examples/*.eth",
+    "prepare": "npm run build",
+    "check": "node bin/ethvibe.mjs check examples/*.abi examples/*.eth"
   },
   "dependencies": {
     "effect": "4.2.0",
@@ -21,5 +22,25 @@
   "devDependencies": {
     "prettier": "3",
     "@types/node": "24"
-  }
+  },
+  "bin": {
+    "ethvibe": "./bin/ethvibe.mjs"
+  },
+  "exports": {
+    ".": "./dist/runtime.js",
+    "./eth-brands": "./dist/brands.js",
+    "./abi": "./dist/state.js",
+    "./compiler": "./dist/compiler.js",
+    "./*": "./dist/*.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "examples",
+    "docs",
+    "SKILL.md",
+    "ethvibe.json",
+    "tsconfig.json"
+  ]
 }

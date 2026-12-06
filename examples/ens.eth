@@ -1,0 +1,14 @@
+contract Resolver {
+  storage mapping slot 0 records: Bytes32 => Address
+  view fn addr(node: Bytes32) -> Address
+  write fn setAddr(node: Bytes32, owner: Address) -> boolean
+}
+protocol Registry {
+  uses resolver: Resolver
+  storage mapping slot 0 resolvers: Bytes32 => Address
+  view fn resolver(node: Bytes32) -> Address
+}
+export effect function resolve(node: Hash) {
+  const registry = try RegistryProtocol
+  return try registry.resolver.addr(node)
+}

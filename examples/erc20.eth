@@ -1,0 +1,19 @@
+contract ERC20 {
+  revert InsufficientBalance { have: Uint256; need: Uint256 }
+  revert InsufficientAllowance { have: Uint256; need: Uint256 }
+  event Transfer { from: indexed Address; to: indexed Address; value: Uint256 }
+  event Approval { owner: indexed Address; spender: indexed Address; value: Uint256 }
+  storage slot 0 totalSupply: Uint256
+  storage mapping slot 1 balances: Address => Uint256
+  storage mapping slot 2 allowances: Address => Address => Uint256
+  view fn balanceOf(owner: Address) -> Uint256
+  view fn allowance(owner: Address, spender: Address) -> Uint256
+  write fn transfer(to: Address, amount: Uint256) -> boolean ! InsufficientBalance
+  write fn approve(spender: Address, amount: Uint256) -> boolean
+  write fn transferFrom(owner: Address, to: Address, amount: Uint256) -> boolean ! InsufficientBalance | InsufficientAllowance
+}
+
+export effect function sendToken(to: Address, n: Uint256): boolean!InsufficientBalance!ERC20Client {
+  const token = try ERC20Client
+  return try token.transfer(to, n)
+}

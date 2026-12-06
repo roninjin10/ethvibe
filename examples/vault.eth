@@ -1,0 +1,25 @@
+import { ERC20Client } from "./erc20.eth.vibe"
+protocol Vault {
+  uses asset: ERC20
+  storage slot 0 assets: Wei
+  storage slot 1 supply: Uint256
+  storage mapping slot 2 shares: Address => Uint256
+  view fn totalAssets() -> Wei
+  view fn totalSupply() -> Uint256
+  write fn deposit(assets: Wei, receiver: Address) -> Uint256
+}
+protocol Router {
+  uses vault: Vault
+  revert SlippageExceeded { received: Wei; minimum: Wei }
+  event Swap { trader: indexed Address; amount: Wei; received: Wei }
+  storage slot 0 reserveIn: Wei
+  storage slot 1 reserveOut: Wei
+  write fn swap(amount: Wei, minimum: Wei) -> Wei ! SlippageExceeded
+}
+export effect function totals() {
+  const vault = try VaultClient
+  return try.all [vault.totalAssets(), vault.totalSupply()]
+}
+export effect function minimum(quote: Wei, tolerance: BasisPoints) {
+  return try Wei(quote * (10000n - tolerance) / 10000n)
+}
