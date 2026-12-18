@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/roninjin10/ethvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/ethvibe/actions/workflows/ci.yml)
 
-A contract interface, a checked client and a local Ethereum experiment from the same source. EthVibe layers two small declaration grammars on **VibeLang 0.0.16** and **Effect 4.2.0**. One npm package ships the compiler, global brands and both execution providers.
+A contract interface, a checked client and a local Ethereum experiment from the same source. EthVibe layers two small declaration grammars on **VibeLang 0.0.16** and **Effect 4.2.1**. One npm package ships the compiler, global brands and both execution providers.
 
 ```text
 3   .eth   contract ERC20 · protocol Vault · service clients · typed reverts
@@ -14,7 +14,7 @@ A contract interface, a checked client and a local Ethereum experiment from the 
 
 ## First run
 
-Use Node 24 in the checkout. The install builds the package and examples.
+Use Node 26.15.1 in the checkout. The install builds the package and examples.
 
 ```sh
 npm ci
