@@ -115,3 +115,28 @@ test("templates, regexes and contextual keywords keep TypeScript meaning", () =>
   });
   assert.equal(multi.diagnostics[0].code, "ET1004");
 });
+
+test("ET1006 integer literal bounds are inclusive across literal spellings", () => {
+  for (const [expression, rejected] of [
+    ["Uint8(0)", false],
+    ["Uint8(255)", false],
+    ["Uint8(0xffn)", false],
+    ["Uint8(256)", true],
+    ["Uint8(0x1_00n)", true],
+    ["Uint8(-1)", true],
+    ["Uint8.unsafe(256)", true],
+    ["BasisPoints(10_000n)", false],
+    ["BasisPoints(10_001n)", true],
+    ["codec.Uint8(256)", false],
+  ]) {
+    const { diagnostics } = lower({
+      fileName: "bounds.eth",
+      source: "\nconst value = " + expression + "\n",
+    });
+    assert.equal(
+      diagnostics.some((d) => d.code === "ET1006" && d.line === 2),
+      rejected,
+      expression + " " + JSON.stringify(diagnostics),
+    );
+  }
+});
