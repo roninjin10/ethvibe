@@ -20,7 +20,11 @@ function main() {
     );
   const units = new Map();
   const queue = new Set(files.map((f) => path.normalize(f)));
+  const seen = new Set();
   for (const file of queue) {
+    const resolved = path.resolve(file);
+    if (seen.has(resolved)) continue;
+    seen.add(resolved);
     const base = path.basename(file);
     if (!/\.(eth|abi)$/.test(base) || units.has(base))
       throw Error("Expected unique .eth or .abi file names");

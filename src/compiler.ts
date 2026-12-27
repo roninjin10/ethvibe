@@ -120,7 +120,13 @@ function finish(b: Block) {
       n +
       "ABI, {" +
       factories.join(",") +
-      "})"
+      "}, " +
+      json(
+        Object.fromEntries(
+          f.errors.map((e) => [e, (b.errors.get(e) ?? []).map((x) => x.type)]),
+        ),
+      ) +
+      ")"
     );
   });
   return (
@@ -178,7 +184,7 @@ export function compile({ source, fileName }: LowerInput) {
     diagnostics.push({ line, code, message, column });
   const scan = ts.createScanner(
     ts.ScriptTarget.Latest,
-    true,
+    false,
     ts.LanguageVariant.Standard,
     source,
   );
@@ -189,6 +195,7 @@ export function compile({ source, fileName }: LowerInput) {
     end: number;
     kind: ts.SyntaxKind;
   }[] = [];
+  const comments: { start: number; end: number }[] = [];
   const sf = ts.createSourceFile("input.ts", source, ts.ScriptTarget.Latest);
   // A standalone scanner cannot disambiguate division from a regexp or
   // resume scanning a template after an interpolation. Use TS lexical spans.
@@ -212,6 +219,13 @@ export function compile({ source, fileName }: LowerInput) {
       scan.setTextPos(end);
       continue;
     }
+    if (kind === ts.SyntaxKind.MultiLineCommentTrivia)
+      comments.push({ start, end: scan.getTextPos() });
+    if (
+      kind >= ts.SyntaxKind.FirstTriviaToken &&
+      kind <= ts.SyntaxKind.LastTriviaToken
+    )
+      continue;
     tokens.push({
       s: scan.getTokenText(),
       line: sf.getLineAndCharacterOfPosition(start).line + 1,
@@ -443,8 +457,11 @@ export function compile({ source, fileName }: LowerInput) {
             inputs: abiFields(args),
             ...(tag === "event" ? { anonymous: false } : {}),
           });
-          if (tag === "event") b.events[n] = id(signature(n, args));
-          else {
+          if (tag === "event") {
+            if (Object.hasOwn(b.events, n))
+              fail(l, "ET1003", "Overloaded event names unsupported");
+            b.events[n] = id(signature(n, args));
+          } else {
             b.errors.set(n, args);
             const decls = args
               .map((f) =>
@@ -578,6 +595,16 @@ export function compile({ source, fileName }: LowerInput) {
     out[first] =
       'import * as __ev from "./state.js"; import type { EthProvider as __Provider } from "./runtime.vibe"; ' +
       out[first];
+  }
+  // A copied line may sit inside a comment that opens or closes on a generated
+  // line. Restore those boundaries so the comment stays balanced.
+  for (const { start, end } of comments) {
+    const first = sf.getLineAndCharacterOfPosition(start).line;
+    const parts = source.slice(start, end).split("\n");
+    const last = first + parts.length - 1;
+    if (!parts.some((_, i) => !touched.has(first + i + 1))) continue;
+    if (touched.has(first + 1)) out[first] += parts[0];
+    if (touched.has(last + 1)) out[last] = parts.at(-1) + " " + out[last];
   }
   return { code: out.join("\n"), diagnostics, segments, blocks };
 }

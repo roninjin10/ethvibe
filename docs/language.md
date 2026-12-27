@@ -72,7 +72,7 @@ protocol Portfolio {
 }
 ```
 
-* Each block emits an ABI constant, a service such as AssetClient, a revert union, named schema errors and an object with functions, topics, storage and connect. Keep revert names unique in a module. Use `! A | B` for multiple expected errors. Overloaded function names are rejected.
+* Each block emits an ABI constant, a service such as AssetClient, a revert union, named schema errors and an object with functions, topics, storage and connect. Keep revert names unique in a module. Use `! A | B` for multiple expected errors. Overloaded function and event names are rejected.
 * `PortfolioProtocol.Shape` contains `self: PortfolioClient.Shape` and `asset: AssetClient.Shape`. Supply implementations through Effect.provideService. See [ENS resolution](../examples/ens.eth) and [multicall reads](../examples/vault.eth).
 * `Asset.storage.supply` is a Slot. `Asset.storage.balances(owner)` hashes the ABI encoding of the key and base slot. Additional arrows nest mappings. Only static keys are supported. Layout is explicit, with whole slots and no inferred Solidity packing.
 * Methods are signatures. Put implementation logic in a model or EVM runtime bytecode. A view uses eth_call and a write uses send. A successful write returns the decoded method result. Known revert bytes become schema errors. A caller can propagate, recover or explicitly terminate an error. Declaring a failure-free boundary while propagating a revert triggers EK9201. Unexpected selectors, undeclared failures and malformed RPC results are defects.
@@ -86,7 +86,7 @@ protocol Portfolio {
 
 ## Commands and diagnostics
 
-Use `ethvibe lower` for the pure transformation, `selectors` for contract and protocol metadata, `check` for static checks plus real Vibe --noEmit, `build` for checked output and `prompt` for agent guidance. The CLI stages source in a temporary directory beneath the working directory. Use a Node 24 ESM project with dependencies installed. A build writes JS, .d.ts and .d.vibe.ts files and supporting runtime modules in dist. Single-block ABI files use `name.eth.abi.json`, multiple blocks use `name.eth.Block.abi.json`.
+Use `ethvibe lower` for the pure transformation, `selectors` for contract and protocol metadata, `check` for static checks plus real Vibe --noEmit, `build` for checked output and `prompt` for agent guidance. The CLI stages source in a temporary directory beneath the working directory. Use a Node 26.15.1 or newer ESM project with dependencies installed. A build writes JS, .d.ts and .d.vibe.ts files and supporting runtime modules in dist. Single-block ABI files use `name.eth.abi.json`, multiple blocks use `name.eth.Block.abi.json`.
 
 `lower({fileName, source})` from `ethvibe/compiler` returns code, diagnostics and copied source segments, synchronously without I/O. Copied lines keep 1-based columns. Generated declarations map by line. The command-line adapter handles global imports and normalizes declaration paths. Fix dialect errors before running the downstream checker.
 

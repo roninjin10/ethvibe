@@ -202,6 +202,7 @@ export function method<
   fn: ReturnType<typeof codec<A, R, S>>,
   abi: readonly object[],
   errors: F,
+  types: Record<string, readonly string[]> = {},
 ) {
   const iface = new Interface(abi);
   return (...args: A): Effect.Effect<R, ReturnType<F[keyof F]>> =>
@@ -212,7 +213,11 @@ export function method<
           const parsed = iface.parseError(data);
           if (!parsed || !Object.hasOwn(errors, parsed.name))
             throw Error("Undeclared revert " + data);
-          return errors[parsed.name](...parsed.args) as ReturnType<F[keyof F]>;
+          const names = types[parsed.name];
+          const fields = names
+            ? parsed.args.toArray().map((v, i) => checked(names[i], v))
+            : parsed.args;
+          return errors[parsed.name](...fields) as ReturnType<F[keyof F]>;
         }),
       ),
     );
