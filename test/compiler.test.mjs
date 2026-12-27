@@ -116,6 +116,25 @@ test("templates, regexes and contextual keywords keep TypeScript meaning", () =>
   assert.equal(multi.diagnostics[0].code, "ET1004");
 });
 
+test("function diagnostics distinguish a repeated signature from an overload", () => {
+  for (const [type, code, message] of [
+    ["Address", "ET1002", /Selector collision/],
+    ["Uint256", "ET1003", /Overloaded names unsupported/],
+  ]) {
+    const { diagnostics } = lower({
+      fileName: "overloads.eth",
+      source: `contract Q {
+  view fn get(owner: Address) -> Uint256
+  view fn get(other: ${type}) -> Uint256
+}`,
+    });
+    assert.equal(diagnostics.length, 1, JSON.stringify(diagnostics));
+    assert.equal(diagnostics[0].code, code);
+    assert.equal(diagnostics[0].line, 3);
+    assert.match(diagnostics[0].message, message);
+  }
+});
+
 test("ET1006 integer literal bounds are inclusive across literal spellings", () => {
   for (const [expression, rejected] of [
     ["Uint8(0)", false],
