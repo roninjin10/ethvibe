@@ -12,7 +12,7 @@
     "prepare": "npm run build",
     "check": "node bin/ethvibe.mjs check examples/*.abi examples/*.eth",
     "test:tevm": "node --test test/tevm/differential.mjs",
-    "test": "tsc --ignoreConfig --target es2023 --module nodenext --noEmit --strict test/consumer.ts && node --test test/*.test.mjs"
+    "test": "tsc --ignoreConfig --target es2023 --module nodenext --noEmit --strict test/consumer.ts test/lowering-consumer.ts && node --test test/*.test.mjs"
   },
   "dependencies": {
     "@ethereumjs/evm": "10.2.0",

@@ -1,17 +1,16 @@
 import { id } from "ethers";
 import ts from "typescript";
-export interface LowerInput {
-  readonly fileName: string;
-  readonly source: string;
-}
-export interface LowerDiagnostic {
-  line: number;
-  column?: number;
+import type * as Lowering from "./lowering.js";
+
+export type LowerInput = Lowering.LowerInput;
+
+// EthVibe diagnostics always carry a code. Keep its writable output API.
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+export interface LowerDiagnostic extends Mutable<Lowering.LowerDiagnostic> {
   code: string;
-  message: string;
 }
-type Range = { line: number; column: number; length: number };
-export interface LowerOutput {
+type Range = Mutable<Lowering.Span>;
+export interface LowerOutput extends Lowering.LowerOutput {
   code: string;
   diagnostics: LowerDiagnostic[];
   segments: { source: Range; lowered: Range }[];

@@ -97,3 +97,13 @@ Each case executes the same runtime code in EthVibe's EthereumJS provider and a 
 **Release caveat.** Native `export global brand` typechecks across modules. The pinned compiler omits runtime imports and rejects the proposed `vibe.globalBrands` option. EthVibe bridges both in its CLI. See the [native probe](docs/evidence/vip83.txt) and [language guide](docs/language.md) for exact behavior.
 
 [Evidence](docs/evidence/) · [Agent instructions](SKILL.md) · [Ordinary TypeScript consumer](test/consumer.ts)
+
+## Lowering contract
+
+The line-based [VibeLang 0.0.16 dialect types](https://raw.githubusercontent.com/roninjin10/agentvibe/69cec89fc1cc692ca13601af92d3b02a2dbd1a60/src/lowering.d.mts) are shared with AgentVibe. Refresh the exact copy from the repository root with
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/roninjin10/agentvibe/69cec89fc1cc692ca13601af92d3b02a2dbd1a60/src/lowering.d.mts -o src/lowering.ts
+```
+
+When upgrading the pin, review the diff and update the SHA-256 in [the lowering test](test/lowering.test.mjs). Run `npm test` to check the copy offline, typecheck the public API and verify source spans.
