@@ -1,0 +1,10 @@
+{
+  "name": "ethvibe-tevm-comparison",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@evmts/zevm": "0.2.0",
+    "@tevm/effect": "2.0.1",
+    "effect": "4.2.1"
+  }
+}

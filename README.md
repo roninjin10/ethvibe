@@ -72,6 +72,17 @@ console.log(await Effect.runPromise(client.balanceOf(bob))) // 7n
 
 Use [runtime bytecode](test/evm.test.mjs) for opcode execution or [model handlers](examples/models.mjs) for transparent state transitions. Both providers take ABI calldata. Calls discard changes and successful sends commit logs and storage.
 
+### Compare read-only bytecode with Tevm Effect
+
+After `npm ci`, install the optional native ZEVM binding and run the [differential test](test/tevm/differential.mjs).
+
+```sh
+npm ci --prefix test/tevm
+npm run test:tevm
+```
+
+Each case executes the same runtime code in EthVibe's EthereumJS provider and a fresh `@tevm/effect` node. The test checks the chain ID, hardfork, sender and contract state before comparing a returned word and the bytes of a typed revert. No RPC endpoint or keys are needed. Sends, persistence and rollback are outside this comparison. The native dependency stays out of the package and the default test run.
+
 ## What the compiler catches
 
 | Mistake | Diagnostic |
