@@ -160,9 +160,18 @@ test("eth_call discards writes, ERC20 commits logs and reverts undo partial allo
     "0x" + word(30n),
   );
   const fork = state.fork();
-  run(ERC20.connect(local(fork), contract, bob).transfer(alice, 1n));
+  const child = ERC20.connect(local(fork), contract, bob);
+  run(child.transfer(alice, 1n));
   assert.equal(run(b.balanceOf(bob)), 30n);
+  assert.equal(state.logs.length, 3);
   assert.equal(fork.logs.length, 4);
+  run(b.transfer(alice, 3n));
+  assert.equal(run(b.balanceOf(bob)), 27n);
+  assert.equal(run(child.balanceOf(bob)), 29n);
+  assert.equal(state.logs.length, 4);
+  assert.equal(state.logs[3].data, "0x" + word(3n));
+  assert.equal(fork.logs.length, 4);
+  assert.equal(fork.logs[3].data, "0x" + word(1n));
 });
 test("vault pro-rata rounding, try.all reads, constant product and slippage guard", async () => {
   const state = new EvmState(),
