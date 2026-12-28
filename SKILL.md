@@ -15,3 +15,11 @@ Use Node 26.15.1. In the repository run `npm ci`, then `node bin/ethvibe.mjs` wi
 6. In this repository run `npm run check`, `npm test`, and `bash test/package.sh`. Regenerate evidence with `bash test/evidence.sh` after relevant changes.
 
 Keep `vibe.globalBrands` in ethvibe.json. The pinned upstream compiler rejects that key in tsconfig.json. Generated JS and declaration files belong in dist.
+
+## Tested examples
+
+<!-- smithers:examples -->
+- Running `ethvibe prompt` prints the agent guide from SKILL.md. [Test](https://github.com/roninjin10/ethvibe/blob/main/test/docs.test.mjs#L10)
+- The ERC-20 example gives transfer selector 0xa9059cbb and places balances in slot 1. [Test](https://github.com/roninjin10/ethvibe/blob/main/test/docs.test.mjs#L14)
+<!-- tests ce261286399acc6535ee73a24739d10f09b02f2d180310bc49048279a18c8d39 -->
+<!-- /smithers:examples -->

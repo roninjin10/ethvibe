@@ -107,3 +107,13 @@ curl -fsSL https://raw.githubusercontent.com/roninjin10/agentvibe/69cec89fc1cc69
 ```
 
 When upgrading the pin, review the diff and update the SHA-256 in [the lowering test](test/lowering.test.mjs). Run `npm test` to check the copy offline, typecheck the public API and verify source spans.
+
+## Tested examples
+
+<!-- smithers:examples -->
+- Running `ethvibe prompt` prints the agent guide from SKILL.md. [Test](https://github.com/roninjin10/ethvibe/blob/main/test/docs.test.mjs#L10)
+- The ERC-20 example gives transfer selector 0xa9059cbb and places balances in slot 1. [Test](https://github.com/roninjin10/ethvibe/blob/main/test/docs.test.mjs#L14)
+<!-- tests ce261286399acc6535ee73a24739d10f09b02f2d180310bc49048279a18c8d39 -->
+<!-- /smithers:examples -->
+
+[Refresh these examples](https://github.com/smithersai/action/blob/40d0826e9f0fab38e189aa64ab8fa6a25af23303/docs/README.md) after changing the tests.

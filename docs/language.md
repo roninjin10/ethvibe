@@ -100,3 +100,11 @@ Use `ethvibe lower` for the pure transformation, `selectors` for contract and pr
 | ET1006 | Literal Uint8 or BasisPoints outside its range |
 
 Literal checks recognize direct constructor and .unsafe calls. Computed expressions still go through VIP-83 validation. See [the negative corpus](../test/fixtures) and [captured diagnostics](evidence/diagnostics.txt).
+
+## Tested examples
+
+<!-- smithers:examples -->
+- Running `ethvibe prompt` prints the agent guide from SKILL.md. [Test](https://github.com/roninjin10/ethvibe/blob/main/test/docs.test.mjs#L10)
+- The ERC-20 example gives transfer selector 0xa9059cbb and places balances in slot 1. [Test](https://github.com/roninjin10/ethvibe/blob/main/test/docs.test.mjs#L14)
+<!-- tests ce261286399acc6535ee73a24739d10f09b02f2d180310bc49048279a18c8d39 -->
+<!-- /smithers:examples -->
