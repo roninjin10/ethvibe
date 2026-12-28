@@ -8,6 +8,7 @@
   "repository": "github:roninjin10/ethvibe",
   "description": "Ethereum ABI and protocol dialects on VibeLang and Effect",
   "scripts": {
+    "bench": "node bench/lower.mjs",
     "build": "vibe && node bin/ethvibe.mjs build examples/*.abi examples/*.eth",
     "prepare": "npm run build",
     "check": "node bin/ethvibe.mjs check examples/*.abi examples/*.eth",

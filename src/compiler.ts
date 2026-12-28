@@ -173,6 +173,22 @@ function finish(b: Block) {
 }
 
 // Token positions keep comments and strings out of the declaration grammar.
+// Only an ambiguous slash or template interpolation needs the host parser.
+// Ordinary declarations can be lowered with the scanner and a line index.
+function lexicalSpans(source: string) {
+  const sf = ts.createSourceFile("input.ts", source, ts.ScriptTarget.Latest);
+  const spans = new Map<number, number>();
+  function collect(node: ts.Node) {
+    if (ts.isRegularExpressionLiteral(node) || ts.isTemplateExpression(node)) {
+      spans.set(node.getStart(sf), node.end);
+      return;
+    }
+    ts.forEachChild(node, collect);
+  }
+  collect(sf);
+  return spans;
+}
+
 export function compile({ source, fileName }: LowerInput) {
   const lines = source.split("\n"),
     out = [...lines],
@@ -195,25 +211,27 @@ export function compile({ source, fileName }: LowerInput) {
     kind: ts.SyntaxKind;
   }[] = [];
   const comments: { start: number; end: number }[] = [];
-  const sf = ts.createSourceFile("input.ts", source, ts.ScriptTarget.Latest);
-  // A standalone scanner cannot disambiguate division from a regexp or
-  // resume scanning a template after an interpolation. Use TS lexical spans.
-  const lexical = new Map<number, number>();
-  function collect(node: ts.Node) {
-    if (ts.isRegularExpressionLiteral(node) || ts.isTemplateExpression(node)) {
-      lexical.set(node.getStart(sf), node.end);
-      return;
-    }
-    ts.forEachChild(node, collect);
-  }
-  collect(sf);
+  const sf: ts.SourceFileLike = {
+    text: source,
+    getLineAndCharacterOfPosition(position) {
+      return ts.getLineAndCharacterOfPosition(this, position);
+    },
+  };
+  let lexical: Map<number, number> | undefined;
   for (
     let kind = scan.scan();
     kind !== ts.SyntaxKind.EndOfFileToken;
     kind = scan.scan()
   ) {
     const start = scan.getTokenPos();
-    const end = lexical.get(start);
+    if (
+      !lexical &&
+      (kind === ts.SyntaxKind.SlashToken ||
+        kind === ts.SyntaxKind.SlashEqualsToken ||
+        kind === ts.SyntaxKind.TemplateHead)
+    )
+      lexical = lexicalSpans(source);
+    const end = lexical?.get(start);
     if (end !== undefined) {
       scan.setTextPos(end);
       continue;

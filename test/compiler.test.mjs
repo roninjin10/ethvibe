@@ -116,6 +116,24 @@ test("templates, regexes and contextual keywords keep TypeScript meaning", () =>
   assert.equal(multi.diagnostics[0].code, "ET1004");
 });
 
+test("templates and regexes remain opaque after ordinary declarations", () => {
+  for (const first of [
+    'const url = "https://example.test"',
+    "const half = 4 / 2",
+    "const rx = /=Uint8(256)/",
+    "const text = `value ${1} Uint8(256)`",
+  ]) {
+    const source = [first, "/* line", "break */", "const n = Uint8(256)"].join(
+      "\r\n",
+    );
+    const result = lower({ fileName: "mixed.eth", source });
+    assert.deepEqual(
+      result.diagnostics.map(({ code, line }) => [code, line]),
+      [["ET1006", 4]],
+    );
+  }
+});
+
 test("function diagnostics distinguish a repeated signature from an overload", () => {
   for (const [type, code, message] of [
     ["Address", "ET1002", /Selector collision/],
