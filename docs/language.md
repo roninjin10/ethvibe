@@ -72,15 +72,17 @@ protocol Portfolio {
 }
 ```
 
-* Each block emits an ABI constant, a service such as AssetClient, a revert union, named schema errors and an object with functions, topics, storage and connect. Keep revert names unique in a module. Use `! A | B` for multiple expected errors. Overloaded function and event names are rejected.
-* `PortfolioProtocol.Shape` contains `self: PortfolioClient.Shape` and `asset: AssetClient.Shape`. Supply implementations through Effect.provideService. See [ENS resolution](../examples/ens.eth) and [multicall reads](../examples/vault.eth).
+* Each block emits an ABI constant, a service such as AssetClient, a revert union, named schema errors and an object with functions, topics, storage and connect. Keep revert names unique in a module. Use `! A | B` for multiple expected errors, listing each name once per method. Overloaded function and event names are rejected.
+* `PortfolioProtocol.Shape` contains `self: PortfolioClient.Shape` and `asset: AssetClient.Shape`. Each `uses` name must be unique within its protocol. The compiler reserves `self` for the protocol's own client. Supply implementations through Effect.provideService. See [ENS resolution](../examples/ens.eth) and [multicall reads](../examples/vault.eth).
 * `Asset.storage.supply` is a Slot. `Asset.storage.balances(owner)` hashes the ABI encoding of the key and base slot. Additional arrows nest mappings. Only static keys are supported. Layout is explicit, with whole slots and no inferred Solidity packing.
 * Methods are signatures. Put implementation logic in a model or EVM runtime bytecode. A view uses eth_call and a write uses send. A successful write returns the decoded method result. Known revert bytes become schema errors. A caller can propagate, recover or explicitly terminate an error. Declaring a failure-free boundary while propagating a revert triggers EK9201. Unexpected selectors, undeclared failures and malformed RPC results are defects.
 * `fork candidate = base` copies an EvmState's storage, deployment table and logs. Handlers are shared functions. Keep mutable model state inside the frame.
 
 ## Provider semantics
 
-`local(new EvmState())` wraps synchronous handlers. Deploy with an address, ABI and method table. Read and write slots through the supplied frame. Calls stage writes and logs, publish only after successful result encoding, and discard the journal on revert. Static handlers cannot write or emit. Models demonstrate accounting and swap formulas and omit production token custody, access controls and fees beyond those explicitly modeled.
+`local(new EvmState())` wraps synchronous handlers. Deploy with an address, ABI and method table. Read and write slots through the supplied frame. Calls stage writes and logs, publish only after successful result encoding, and discard the journal on revert. Returning a Promise or thenable causes a defect and discards all staged changes. Returning a synchronous `false` from a boolean write still commits. Static handlers cannot write or emit. Models demonstrate accounting and swap formulas and omit production token custody, access controls and fees beyond those explicitly modeled.
+
+Clients accept a declared revert only when re-encoding its decoded fields reproduces the complete payload. Trailing bytes and noncanonical words cause defects, even when the error selector matches.
 
 `await bytecode([{ address, code }])` from `ethvibe/bytecode` installs **runtime** code into EthereumJS's in-memory state. Pass its provider to the same connect method. Each runCall has a 10,000,000 gas limit. Calls and storage reads serialize around checkpoints. The provider rolls back eth_call and failures, and retains successful sends and logs. This is a local call simulation with a mock blockchain. It does not sign, broadcast, mine or synchronize public chain state.
 
@@ -99,7 +101,7 @@ Use `ethvibe lower` for the pure transformation, `selectors` for contract and pr
 | ET1005 | Error missing from the declaring block |
 | ET1006 | Literal Uint8 or BasisPoints outside its range |
 
-Literal checks recognize direct constructor and .unsafe calls. Computed expressions still go through VIP-83 validation. See [the negative corpus](../test/fixtures) and [captured diagnostics](evidence/diagnostics.txt).
+Literal checks recognize direct constructor and .unsafe calls. They interpret escapes in strings and templates without substitutions, so `Hex("0x\x31\x32")` checks the value `0x12`. Computed expressions still go through VIP-83 validation. See [the negative corpus](../test/fixtures) and [captured diagnostics](evidence/diagnostics.txt).
 
 ## Tested examples
 

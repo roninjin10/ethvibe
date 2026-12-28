@@ -99,6 +99,18 @@ export type Frame = {
 };
 type Handler = (ctx: Frame, ...args: any[]) => unknown;
 type Deployment = { abi: Interface; handlers: Record<string, Handler> };
+function requireSynchronous(result: unknown) {
+  if (
+    result !== null &&
+    (typeof result === "object" || typeof result === "function") &&
+    "then" in result &&
+    typeof result.then === "function"
+  ) {
+    // Observe late rejections even though this transaction has already failed.
+    void Promise.resolve(result).catch(() => {});
+    throw Error("Model handlers must be synchronous");
+  }
+}
 class Reverted {
   constructor(readonly data: B.Hex) {}
 }
@@ -169,6 +181,7 @@ export class EvmState {
       };
       try {
         const result = handlers[tx.name](ctx, ...tx.args);
+        requireSynchronous(result);
         const out = B.Hex.unsafe(
           abi.encodeFunctionResult(tx.fragment, [result]),
         );
@@ -213,6 +226,11 @@ export function method<
           const parsed = iface.parseError(data);
           if (!parsed || !Object.hasOwn(errors, parsed.name))
             throw Error("Undeclared revert " + data);
+          if (
+            iface.encodeErrorResult(parsed.fragment, parsed.args) !==
+            data.toLowerCase()
+          )
+            throw Error("Noncanonical ABI revert data");
           const names = types[parsed.name];
           const fields = names
             ? parsed.args.toArray().map((v, i) => checked(names[i], v))

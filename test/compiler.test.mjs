@@ -134,6 +134,99 @@ test("templates and regexes remain opaque after ordinary declarations", () => {
   }
 });
 
+test("escaped literals use their decoded values and keep original source spans", () => {
+  const lines = [
+    'const valid = Hex("0x\\x31\\x32")',
+    "const template = Hex.unsafe(`0x\\u0041b`)",
+    'const invalid = Hex("0x\\x67f")',
+    "const odd = Hex(`0x\\u0061`)",
+  ];
+  const source = lines.join("\n");
+  const { diagnostics, code, segments } = lower({
+    fileName: "hex.eth",
+    source,
+  });
+  assert.equal(code, source);
+  assert.deepEqual(
+    diagnostics.map(({ code, line }) => [code, line]),
+    [
+      ["ET1003", 3],
+      ["ET1003", 4],
+    ],
+  );
+  for (const [i, { source, lowered }] of segments.entries()) {
+    assert.deepEqual(source, {
+      line: i + 1,
+      column: 1,
+      length: lines[i].length,
+    });
+    assert.deepEqual(lowered, source);
+  }
+});
+
+test("contextual declaration words can begin ordinary expressions", () => {
+  const source = [
+    "signature instanceof Object",
+    "topic in (obj)",
+    "contract as unknown",
+    "protocol satisfies Shape",
+    "fork instanceof (Object)",
+  ].join("\n");
+  const result = lower({ fileName: "expressions.eth", source });
+  assert.deepEqual(result.diagnostics, []);
+  assert.equal(result.code, source);
+});
+
+test("name conflicts point to the offending identifier in its own scope", () => {
+  for (const [source, name] of [
+    ["contract A { revert Bad {}\n  revert Bad { n: Uint8 } }", "Bad"],
+    ["contract A { revert Bad {} }\ncontract B { revert Bad {} }", "Bad"],
+    ["protocol P { uses asset: A\n  uses asset: B }", "asset"],
+    ["protocol P {\n  uses self: A }", "self"],
+    [
+      "contract A { revert Bad {}\n  write fn f() -> boolean ! Bad | Bad }",
+      "Bad",
+    ],
+  ]) {
+    const { diagnostics } = lower({ fileName: "names.eth", source });
+    const column = source.split("\n")[1].lastIndexOf(name) + 1;
+    assert.deepEqual(
+      diagnostics.map(({ code, line, column }) => [code, line, column]),
+      [["ET1003", 2, column]],
+      source,
+    );
+    assert.ok(diagnostics[0].message.includes(name));
+  }
+  const { diagnostics } = lower({
+    fileName: "distinct.eth",
+    source: `contract A {
+  revert Bad {}
+  revert Worse {}
+  write fn f() -> boolean ! Bad | Worse
+  write fn g() -> boolean ! Bad
+}
+protocol P { uses asset: A }
+protocol Q { uses asset: A }`,
+  });
+  assert.deepEqual(diagnostics, []);
+});
+
+test("block members require a newline or semicolon", () => {
+  for (const separator of ["\n", "; ", " "]) {
+    const source =
+      "contract Q { view fn a() -> boolean" +
+      separator +
+      "view fn b() -> boolean }";
+    const { diagnostics } = lower({ fileName: "members.eth", source });
+    if (separator === " ") {
+      assert.equal(diagnostics.length, 1);
+      assert.equal(diagnostics[0].code, "ET1003");
+      assert.equal(diagnostics[0].column, source.lastIndexOf("view") + 1);
+      assert.match(diagnostics[0].message, /newline or semicolon/);
+    } else assert.deepEqual(diagnostics, []);
+  }
+});
+
 test("function diagnostics distinguish a repeated signature from an overload", () => {
   for (const [type, code, message] of [
     ["Address", "ET1002", /Selector collision/],

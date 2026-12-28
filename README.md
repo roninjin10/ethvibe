@@ -15,6 +15,7 @@ A contract interface, a checked client and a local Ethereum experiment from the 
 ## First run
 
 Use Node 26.15.1 in the checkout. The install builds the package and examples.
+`npm test` rebuilds both before checking consumers and running the suites.
 
 ```sh
 npm ci

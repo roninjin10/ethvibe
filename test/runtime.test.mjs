@@ -1,9 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Effect, Result } from "effect";
+import { Interface } from "ethers";
 import * as B from "../dist/brands.js";
 import { local, amount, address, EthProvider } from "../dist/runtime.js";
-import { EvmState, nodeHash, encode, decode, hash } from "../dist/state.js";
+import {
+  EvmState,
+  nodeHash,
+  encode,
+  decode,
+  hash,
+  method,
+} from "../dist/state.js";
 import {
   ERC20,
   ERC20Client,
@@ -239,4 +247,69 @@ test("static handlers cannot publish writes or logs", () => {
     /Static call violation/,
   );
   assert.equal(BigInt(state.word(contract, s.totalSupply)), 0n);
+});
+
+test("async handlers discard staged changes even for boolean results", async () => {
+  const state = new EvmState();
+  const client = ERC20.connect(local(state), contract, alice);
+  function deploy(result) {
+    state.deploy(contract, ERC20.abi, {
+      transfer(ctx) {
+        ctx.write(s.totalSupply, 1n);
+        ctx.emit("Transfer", alice, bob, 1n);
+        return result();
+      },
+    });
+  }
+  for (const result of [
+    async () => false,
+    async () => {
+      await Promise.resolve();
+      throw Error("late failure");
+    },
+    () => ({ then: (resolve) => resolve(false) }),
+  ]) {
+    deploy(result);
+    assert.throws(
+      () => run(Effect.result(client.transfer(bob, 1n))),
+      /handlers must be synchronous/,
+    );
+    // Give the test runner a turn to detect any unhandled rejection.
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(BigInt(state.word(contract, s.totalSupply)), 0n);
+    assert.deepEqual(state.logs, []);
+  }
+  deploy(() => false);
+  assert.equal(run(client.transfer(bob, 1n)), false);
+  assert.equal(BigInt(state.word(contract, s.totalSupply)), 1n);
+  assert.equal(state.logs.length, 1);
+});
+
+test("only canonical provider revert bytes become domain errors", () => {
+  const abi = [
+    { type: "error", name: "Bad", inputs: [{ name: "n", type: "uint8" }] },
+  ];
+  const canonical = new Interface(abi).encodeErrorResult("Bad", [0n]);
+  const transfer = (data) =>
+    method(
+      contract,
+      alice,
+      () => Effect.fail(data),
+      f.transfer,
+      abi,
+      { Bad: (n) => Error("Bad " + n) },
+      { Bad: ["Uint8"] },
+    )(bob, 1n);
+  assert.equal(
+    fail(transfer("0x" + canonical.slice(2).toUpperCase())).message,
+    "Bad 0",
+  );
+  for (const malformed of [
+    canonical.slice(0, 10) + word(256n),
+    canonical + "00",
+  ])
+    assert.throws(
+      () => run(Effect.result(transfer(malformed))),
+      /Noncanonical ABI revert data/,
+    );
 });

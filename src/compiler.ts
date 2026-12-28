@@ -36,6 +36,22 @@ const solidity: Record<string, string> = {
   string: "string",
 };
 const json = JSON.stringify;
+const declarations = new Map([
+  ["contract", "{"],
+  ["protocol", "{"],
+  ["signature", "("],
+  ["topic", "("],
+  ["fork", "="],
+]);
+const hexWidths: Record<string, number> = {
+  Address: 40,
+  Bytes32: 64,
+  Hash: 64,
+  Bytes4: 8,
+  Bytes16: 32,
+  Selector: 8,
+  Hex: 0,
+};
 type Field = { name: string; type: string; indexed?: boolean };
 type Fn = {
   name: string;
@@ -208,7 +224,7 @@ export function compile({ source, fileName }: LowerInput) {
     line: number;
     start: number;
     end: number;
-    kind: ts.SyntaxKind;
+    literal: string | undefined;
   }[] = [];
   const comments: { start: number; end: number }[] = [];
   const sf: ts.SourceFileLike = {
@@ -248,11 +264,15 @@ export function compile({ source, fileName }: LowerInput) {
       line: sf.getLineAndCharacterOfPosition(start).line + 1,
       start,
       end: scan.getTextPos(),
-      kind,
+      literal:
+        kind === ts.SyntaxKind.StringLiteral ||
+        kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral
+          ? scan.getTokenValue()
+          : undefined,
     });
   }
   for (let i = 0; i < tokens.length; i++) {
-    const { s, line, kind } = tokens[i];
+    const { s, line } = tokens[i];
     if (!Object.hasOwn(solidity, s) || tokens[i - 1]?.s === ".") continue;
     let j = i + 1;
     if (tokens[j]?.s === "." && tokens[j + 1]?.s === "unsafe") j += 2;
@@ -275,27 +295,12 @@ export function compile({ source, fileName }: LowerInput) {
       if (v < 0n || v > (s === "Uint8" ? 255n : 10000n))
         fail(line, "ET1006", s + " literal out of range");
     }
-    if (
-      [
-        ts.SyntaxKind.StringLiteral,
-        ts.SyntaxKind.NoSubstitutionTemplateLiteral,
-      ].includes(arg.kind)
-    ) {
-      const widths: Record<string, number> = {
-        Address: 40,
-        Bytes32: 64,
-        Hash: 64,
-        Bytes4: 8,
-        Bytes16: 32,
-        Selector: 8,
-        Hex: 0,
-      };
-      const x = arg.s.slice(1, -1);
+    if (arg.literal !== undefined && Object.hasOwn(hexWidths, s)) {
+      const x = arg.literal,
+        width = hexWidths[s];
       if (
-        Object.hasOwn(widths, s) &&
-        (!/^0x(?:[a-f0-9]{2})*$/i.test(x) ||
-          !x.startsWith("0x") ||
-          (widths[s] && x.length !== widths[s] + 2))
+        !/^0x(?:[a-fA-F0-9]{2})*$/.test(x) ||
+        (width && x.length !== width + 2)
       )
         fail(line, "ET1003", "Malformed " + s + " literal");
     }
@@ -315,6 +320,12 @@ export function compile({ source, fileName }: LowerInput) {
       ["__proto__", "constructor", "prototype"].includes(name)
     )
       throw Error("Expected safe identifier");
+    return name;
+  }
+  function uniqueIdent(names: Set<string>, role: string) {
+    const name = ident();
+    if (names.has(name)) throw Error("Duplicate " + role + " " + name);
+    names.add(name);
     return name;
   }
   function type() {
@@ -348,16 +359,23 @@ export function compile({ source, fileName }: LowerInput) {
     }
     out[line - 1] += text + " ";
   }
+  function startsDeclaration() {
+    const { line, s } = tokens[pos];
+    const marker = declarations.get(s);
+    const next = tokens[pos + 1];
+    if (!marker || next?.line !== line || !/^[$A-Za-z_]/.test(next.s))
+      return false;
+    // Keep ordinary expressions like `signature instanceof Object` intact.
+    if (next.s === "in" || next.s === "instanceof") return false;
+    if (next.s === "as" || next.s === "satisfies")
+      return tokens[pos + 2]?.s === marker;
+    return true;
+  }
+  const revertNames = new Set<string>();
   let depth = 0;
   while (pos < tokens.length) {
     const { line, s } = tokens[pos];
-    if (
-      depth ||
-      !startLine(pos) ||
-      !["contract", "protocol", "signature", "topic", "fork"].includes(s) ||
-      !/^[$A-Za-z_]/.test(tokens[pos + 1]?.s ?? "") ||
-      tokens[pos + 1]?.line !== line
-    ) {
+    if (depth || !startLine(pos) || !startsDeclaration()) {
       if (s === "{" || s === "${") depth++;
       if (s === "}") depth = Math.max(0, depth - 1);
       pos++;
@@ -416,14 +434,15 @@ export function compile({ source, fileName }: LowerInput) {
       };
       blocks.push(b);
       const slots = new Set<string>(),
-        selectors = new Set<string>();
+        selectors = new Set<string>(),
+        dependencies = new Set(["self"]);
       emit(line, "");
       while (at() !== "}") {
         const l = tokens[pos]?.line ?? line;
         const tag = take();
         emit(l, "");
         if (tag === "uses" && b.protocol) {
-          const dep = ident();
+          const dep = uniqueIdent(dependencies, "protocol dependency");
           expect(":");
           b.uses.push({ name: dep, type: ident() });
         } else if (tag === "storage") {
@@ -465,7 +484,8 @@ export function compile({ source, fileName }: LowerInput) {
           b.storage[field] = slot;
           b.layout.push(field + ": " + expr);
         } else if (tag === "event" || tag === "revert") {
-          const n = ident();
+          const n =
+            tag === "revert" ? uniqueIdent(revertNames, "revert") : ident();
           expect("{");
           const args = fields("}", tag === "event");
           b.abi.push({
@@ -520,14 +540,12 @@ export function compile({ source, fileName }: LowerInput) {
           expect("-");
           expect(">");
           const output = type(),
-            errors: string[] = [];
+            errors = new Set<string>();
           if (at() === "!") {
-            take();
-            errors.push(ident());
-            while (at() === "|") {
+            do {
               take();
-              errors.push(ident());
-            }
+              uniqueIdent(errors, "method revert");
+            } while (at() === "|");
           }
           const sig = signature(n, inputs),
             sel = id(sig).slice(0, 10);
@@ -542,7 +560,7 @@ export function compile({ source, fileName }: LowerInput) {
             name: n,
             inputs,
             output,
-            errors,
+            errors: [...errors],
             view,
             line: l,
             sig,
@@ -587,6 +605,10 @@ export function compile({ source, fileName }: LowerInput) {
           }
         } else throw Error("Unexpected member " + tag);
         if (at() === ";") take();
+        else if (tokens[pos] && at() !== "}" && !startLine(pos)) {
+          take();
+          throw Error("Expected a newline or semicolon between members");
+        }
       }
       const end = tokens[pos].line;
       take();
@@ -598,7 +620,13 @@ export function compile({ source, fileName }: LowerInput) {
       finishLine();
       emit(end, finish(b));
     } catch (e) {
-      fail(tokens[pos - 1]?.line ?? line, "ET1003", String(e));
+      const token = tokens[pos - 1];
+      fail(
+        token?.line ?? line,
+        "ET1003",
+        String(e),
+        token && sf.getLineAndCharacterOfPosition(token.start).character + 1,
+      );
       break;
     }
   }

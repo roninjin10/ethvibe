@@ -11,6 +11,7 @@
     "bench": "node bench/lower.mjs",
     "build": "vibe && node bin/ethvibe.mjs build examples/*.abi examples/*.eth",
     "prepare": "npm run build",
+    "pretest": "npm run build",
     "check": "node bin/ethvibe.mjs check examples/*.abi examples/*.eth",
     "test:tevm": "node --test test/tevm/differential.mjs",
     "test": "tsc --ignoreConfig --target es2023 --module nodenext --noEmit --strict test/consumer.ts test/lowering-consumer.ts && node --test test/*.test.mjs"
